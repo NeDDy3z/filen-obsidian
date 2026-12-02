@@ -9,10 +9,13 @@
 
 ### **Filen Sync for Obsidian**
 
+**The original Filen sync plugin for Obsidian.**
+
 Sync your vault with [Filen](https://filen.io) end-to-end encrypted cloud storage, on desktop and mobile.<br>
 Talks to Filen directly through the **official [Filen SDK](https://github.com/FilenCloudDienste/filen-sdk-ts)**, so there is no server to run.
 
 <p>
+  <a href="https://github.com/NeDDy3z/filen-obsidian/stargazers"><img src="https://img.shields.io/github/stars/NeDDy3z/filen-obsidian?style=flat-square&logo=github" alt="Stars"></a>
   <a href="https://github.com/NeDDy3z/filen-obsidian/releases/latest"><img src="https://img.shields.io/github/v/release/NeDDy3z/filen-obsidian?style=flat-square" alt="Release"></a>
   <a href="https://github.com/NeDDy3z/filen-obsidian/releases"><img src="https://img.shields.io/github/downloads/NeDDy3z/filen-obsidian/total?style=flat-square" alt="Downloads"></a>
   <a href="https://github.com/NeDDy3z/filen-obsidian/commits"><img src="https://img.shields.io/github/last-commit/NeDDy3z/filen-obsidian?style=flat-square" alt="Last commit"></a>
@@ -23,6 +26,7 @@ Talks to Filen directly through the **official [Filen SDK](https://github.com/Fi
 <p>
   <a href="#install">Install</a> |
   <a href="#setup">Setup</a> |
+  <a href="#sync-panel">Sync panel</a> |
   <a href="#how-it-works">How it works</a> |
   <a href="#development">Development</a> |
   <a href="https://github.com/NeDDy3z/filen-obsidian/issues">Issues</a>
@@ -66,18 +70,28 @@ In one-way modes, a file deleted on the non-authoritative side is restored from 
 - **After you stop typing**: once the vault has been quiet for N seconds.
 - **On an interval**: every N minutes.
 - **On startup**: once shortly after Obsidian opens.
+- **When Filen changes**: a few seconds after a change made on another device or in the Filen app.
+
+## Sync panel
+
+**Open sync panel** shows the status, the last sync, your storage use, conflict copies, and a log you can filter and copy. From there you can sync, preview, or cancel a running sync.
+
+- **Resolve conflicts** lists conflict copies with a line diff against the original. Keep the current file or use the copy, whenever you get to it. A sync never waits on this.
+- **Filen version history** in a file's right-click menu lists its versions on Filen. Restore one, or save it next to the file as `note.version-<timestamp>.md` to compare first.
 
 ## How it works
 
 Each sync compares the vault, Filen, and a per-device snapshot of the last successful sync, which tells deletions apart from new files.
 
 - **Conflicts** keep both copies: Filen's version is saved as `note.conflict-<timestamp>.md` and yours is uploaded. Files with the same content on both sides are not conflicts.
-- **Renames and moves** are applied as moves when exactly one file matches by size and modification time.
-- **Deletions** go to the vault `.trash` or the Filen trash.
+- **Renames and moves** are applied as moves when exactly one file matches by size and modification time. A renamed folder becomes one folder move.
+- **File vs folder**: when a path is a file on one side and a folder on the other, the file is renamed to a conflict copy and both are kept.
+- **Case**: on Windows, macOS and iOS, Filen files whose names differ only by case are skipped with a notice.
+- **Deletions** go to the vault `.trash` or the Filen trash. A folder is not trashed on Filen while it still holds excluded or oversized files that exist only there.
 - **Mass delete guard**: if a sync would delete more than this percent of your files (default 50), or Filen comes back empty, it stops and changes nothing.
 - **Preview sync** lists what the next sync would do and lets you run it, also past the guard.
 - **Exclude from Filen sync** in the file or folder right-click menu adds it to the exclusions.
-- **Force sync** starts from an empty snapshot, so nothing is deleted and any difference becomes a conflict. Use it when two devices have drifted apart. Changing the Filen folder or account does the same.
+- **Force sync** starts from an empty snapshot, so nothing is deleted and any difference becomes a conflict. Use it when two devices have drifted apart. The snapshot is tied to the Filen account and folder, so changing either does the same.
 
 <details>
 <summary><b>Decision table</b></summary>
@@ -116,7 +130,8 @@ Synced settings take effect after restarting Obsidian. `workspace.json` and this
 
 - Account keys live in each device's secret storage, not in the vault, and grant full access to your Filen drive.
 - `@filen/sdk` is a work in progress; its version is pinned.
-- Files are held in memory during transfer. Use **Max file size** or exclusions for large attachments.
+- On desktop, files stream to and from disk. On mobile they are held in memory during transfer, so use **Max file size** or exclusions for large attachments there.
+- The sync state is kept per device, so syncing `.obsidian` with another tool does not mix devices up.
 - Requires Obsidian **1.13.0** or later.
 
 ## Development
@@ -125,7 +140,7 @@ Synced settings take effect after restarting Obsidian. `workspace.json` and this
 npm install
 npm run dev     # watch build into main.js
 npm run build   # typecheck and minified build
-npm test        # decision table tests
+npm test        # unit tests
 ```
 
 To test in a scratch vault, symlink the repo into `<vault>/.obsidian/plugins/filen-sync`.
@@ -135,6 +150,8 @@ Releases are built and signed by GitHub Actions when a tag matching `manifest.js
 ```bash
 gh attestation verify main.js -R NeDDy3z/filen-obsidian
 ```
+
+If the plugin is useful to you, a [star on GitHub](https://github.com/NeDDy3z/filen-obsidian) helps others find it.
 
 Issues and pull requests are welcome. The plugin is small on purpose, so the bar for new settings or dependencies is high.
 

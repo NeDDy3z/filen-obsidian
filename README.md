@@ -74,7 +74,7 @@ In one-way modes, a file deleted on the non-authoritative side is restored from 
 
 **Open sync panel** shows the status, the last sync, your storage use, conflict copies, and a log you can filter and copy. From there you can sync, preview, or cancel a running sync.
 
-- **Resolve conflicts** lists conflict copies with a line diff against the original. Keep the current file or use the copy, whenever you get to it. A sync never waits on this.
+- **Resolve conflicts** lists conflict copies with a line diff against the original. Keep the current file, use the copy, or open both side by side to merge by hand, whenever you get to it. A sync never waits on this.
 - **Filen version history** in a file's right-click menu lists its versions on Filen. Restore one, or save it next to the file as `note.version-<timestamp>.md` to compare first.
 
 ## How it works
@@ -85,7 +85,8 @@ Each sync compares the vault, Filen, and a per-device snapshot of the last succe
 - **Renames and moves** are applied as moves when exactly one file matches by size and modification time. A renamed folder becomes one folder move.
 - **File vs folder**: when a path is a file on one side and a folder on the other, the file is renamed to a conflict copy and both are kept.
 - **Case**: on Windows, macOS and iOS, Filen files whose names differ only by case are skipped with a notice.
-- **Deletions** go to the vault `.trash` or the Filen trash. A folder is not trashed on Filen while it still holds excluded or oversized files that exist only there.
+- **Deletions** go to the vault `.trash` or the Filen trash.
+- **Downloads** are checked against Filen's hash. A mismatch on a file up to 1 MiB keeps the old file. Bigger files only get a log warning, since ones uploaded before 0.1.8 carry a wrong hash. A folder is not trashed on Filen while it still holds excluded or oversized files that exist only there.
 - **Mass delete guard**: if a sync would delete more than this percent of your files (default 50), or Filen comes back empty, it stops and changes nothing.
 - **Preview sync** lists what the next sync would do and lets you run it, also past the guard.
 - **Exclude from Filen sync** in the file or folder right-click menu adds it to the exclusions.

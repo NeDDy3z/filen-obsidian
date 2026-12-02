@@ -9,9 +9,7 @@
 
 ### **Filen Sync for Obsidian**
 
-**The original Filen sync plugin for Obsidian.**
-
-Sync your vault with [Filen](https://filen.io) end-to-end encrypted cloud storage, on desktop and mobile.<br>
+The original plugin to sync your vault with [Filen](https://filen.io) end-to-end encrypted cloud storage, on desktop and mobile.<br>
 Talks to Filen directly through the **official [Filen SDK](https://github.com/FilenCloudDienste/filen-sdk-ts)**, so there is no server to run.
 
 <p>

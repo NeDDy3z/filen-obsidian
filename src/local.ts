@@ -1,5 +1,20 @@
-import { normalizePath, TFile, TFolder, type App, type DataAdapter } from "obsidian";
+import { FileSystemAdapter, normalizePath, TFile, TFolder, type App, type DataAdapter } from "obsidian";
+import { sha512 } from "@noble/hashes/sha512";
+import { bytesToHex } from "@noble/hashes/utils";
 import type { Entry } from "./sync.ts";
+
+interface NodeFs {
+	openAsBlob?: (path: string) => Promise<Blob>;
+	promises: {
+		open(path: string, flags: string): Promise<{ write(data: Uint8Array): Promise<unknown>; close(): Promise<void> }>;
+		rename(from: string, to: string): Promise<void>;
+		utimes(path: string, atime: number, mtime: number): Promise<void>;
+		rm(path: string, opts: { force: boolean }): Promise<void>;
+	};
+}
+
+/** Desktop only. Bundled `fs` is stubbed out for the browser build, so Electron's own is loaded at runtime. */
+const nodeFs = (): NodeFs => (window as unknown as { require(id: string): NodeFs }).require("fs");
 
 /**
  * The vault side.
@@ -60,6 +75,65 @@ export class LocalVault {
 		return this.fs.readBinary(path);
 	}
 
+	/** On desktop a Blob backed by the file on disk, so uploads read it a chunk at a time. */
+	async blob(path: string): Promise<Blob> {
+		const openAsBlob = this.fs instanceof FileSystemAdapter ? nodeFs().openAsBlob : undefined;
+		if (openAsBlob && this.fs instanceof FileSystemAdapter) {
+			// The raw path can miss a decomposed (NFD) folder name that the adapter resolves itself.
+			const blob = await openAsBlob(this.fs.getFullPath(path)).catch(() => null);
+			if (blob) return blob;
+		}
+		return new Blob([await this.fs.readBinary(path)]);
+	}
+
+	/**
+	 * Desktop streams into a temp file and renames it over the target, which never leaves a
+	 * half-written note behind. Mobile has no partial writes, so it collects in memory.
+	 */
+	async writeStream(
+		path: string,
+		stream: ReadableStream<Uint8Array>,
+		mtime: number,
+		check?: (sha512Hex: string) => void,
+	): Promise<void> {
+		if (!(this.fs instanceof FileSystemAdapter)) {
+			const data = await new Response(stream).arrayBuffer();
+			check?.(bytesToHex(sha512(new Uint8Array(data))));
+			await this.write(path, data, mtime);
+			return;
+		}
+		const slash = path.lastIndexOf("/");
+		if (slash > 0) await this.mkdir(path.slice(0, slash));
+		await this.mkdir(normalizePath(this.stateDir));
+		const fs = nodeFs().promises;
+		const tmpPath = normalizePath(`${this.stateDir}/download-${crypto.randomUUID()}.tmp`);
+		const tmp = this.fs.getFullPath(tmpPath);
+		try {
+			const hasher = check ? sha512.create() : null;
+			const handle = await fs.open(tmp, "w");
+			try {
+				const reader = stream.getReader();
+				for (let r = await reader.read(); !r.done; r = await reader.read()) {
+					hasher?.update(r.value);
+					await handle.write(r.value);
+				}
+			} finally {
+				await handle.close();
+			}
+			if (hasher) check?.(bytesToHex(hasher.digest()));
+			// Before the rename, so the vault never sees the file with the wrong mtime.
+			await fs.utimes(tmp, mtime / 1000, mtime / 1000);
+			try {
+				await fs.rename(tmp, this.fs.getFullPath(path));
+			} catch {
+				// The raw path misses folders whose real name is decomposed (NFD). The adapter resolves those.
+				await this.write(path, await this.fs.readBinary(tmpPath), mtime);
+			}
+		} finally {
+			await fs.rm(tmp, { force: true });
+		}
+	}
+
 	/** Writes mtime through, or the next pass reads the download as a local edit and ping-pongs. */
 	async write(path: string, data: ArrayBuffer, mtime: number): Promise<void> {
 		const slash = path.lastIndexOf("/");
@@ -70,6 +144,13 @@ export class LocalVault {
 	async move(from: string, to: string): Promise<void> {
 		const slash = to.lastIndexOf("/");
 		if (slash > 0) await this.mkdir(to.slice(0, slash));
+		if (from.toLowerCase() === to.toLowerCase()) {
+			// On a case-insensitive disk the target "exists" already, so go through another name.
+			const tmp = `${from}.filen-tmp`;
+			await this.fs.rename(from, tmp);
+			await this.fs.rename(tmp, to);
+			return;
+		}
 		await this.fs.rename(from, to);
 	}
 
@@ -97,7 +178,15 @@ export class LocalVault {
 	}
 
 	async writeJson(path: string, value: unknown): Promise<void> {
+		await this.writeText(path, JSON.stringify(value));
+	}
+
+	async readText(path: string): Promise<string> {
+		return (await this.fs.exists(path)) ? await this.fs.read(path) : "";
+	}
+
+	async writeText(path: string, text: string): Promise<void> {
 		await this.mkdir(normalizePath(this.stateDir));
-		await this.fs.write(path, JSON.stringify(value));
+		await this.fs.write(path, text);
 	}
 }

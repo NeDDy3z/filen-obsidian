@@ -37,7 +37,9 @@ In one-way modes, a file deleted on the non-authoritative side is restored from 
 
 ## How it works
 
-Each sync compares the vault, Filen, and a per-device snapshot of the last successful sync, which tells deletions apart from new files:
+Each sync compares the vault, Filen, and a per-device snapshot of the last successful sync, which tells deletions apart from new files.
+
+To do this it lists every file in the vault with its path, size and modification time, since a sync plugin cannot decide what to transfer without seeing what is there. Exclusions and the `.obsidian` setting are applied to that list afterwards, and file contents are only read for files being uploaded.
 
 | At last sync | In vault | On Filen | Result |
 | --- | --- | --- | --- |

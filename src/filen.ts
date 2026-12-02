@@ -1,12 +1,14 @@
 import FilenSDK, { type FilenSDKConfig } from "@filen/sdk";
 import { APIClientDefaults } from "@filen/sdk/dist/browser/api/client.js";
-import type { CloudItemTree } from "@filen/sdk/dist/types/cloud";
+import type { CloudItem, CloudItemTree } from "@filen/sdk/dist/types/cloud";
 import type { Entry } from "./sync.ts";
 
 // The SDK defaults to 3600 retries a second apart, so an offline phone would hammer for an
 // hour. Filen's own API errors skip the retry loop, so this only shortens transport failures.
 APIClientDefaults.maxRetries = 5;
 APIClientDefaults.retryTimeout = 1000;
+
+const UPLOAD_CHUNK_SIZE = 1024 * 1024;
 
 /**
  * The Filen side.
@@ -104,7 +106,18 @@ export class FilenRemote {
 			parent,
 			name,
 		});
-		this.items.set(path, item);
+		this.items.set(path, await this.fixHash(item, data));
+	}
+
+	/** The SDK hashes chunks in upload-thread order, so a file over one chunk can get a wrong hash. */
+	private async fixHash(item: CloudItem, data: ArrayBuffer): Promise<CloudItem> {
+		if (item.type !== "file" || data.byteLength <= UPLOAD_CHUNK_SIZE) return item;
+		const digest = new Uint8Array(await crypto.subtle.digest("SHA-512", data));
+		const hash = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+		if (hash === item.hash) return item;
+		const { uuid, name, size, mime, key, lastModified, creation } = item;
+		await this.sdk.cloud().editFileMetadata({ uuid, metadata: { name, size, mime, key, lastModified, creation, hash } });
+		return { ...item, hash };
 	}
 
 	async move(from: string, to: string): Promise<void> {

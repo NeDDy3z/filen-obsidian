@@ -1,5 +1,5 @@
 import { FileSystemAdapter, normalizePath, TFile, TFolder, type App, type DataAdapter } from "obsidian";
-import { sha512 } from "@noble/hashes/sha512";
+import { sha512 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
 import type { Entry } from "./sync.ts";
 

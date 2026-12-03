@@ -229,7 +229,7 @@ export class ConflictModal extends Modal {
 				.addButton((b) =>
 					b
 						.setButtonText("Use copy")
-						.setWarning()
+						.setDestructive()
 						.onClick(async () => {
 							const data = await this.app.vault.readBinary(copy);
 							if (original) await this.app.vault.modifyBinary(original, data);
@@ -286,7 +286,7 @@ export class VersionsModal extends Modal {
 					.setDesc(`${formatBytes(v.size)}${v.current ? ", current" : ""}`)
 					.addButton((b) => b.setButtonText("Save as copy").onClick(() => void this.saveCopy(v)));
 				if (!v.current) {
-					row.addButton((b) => b.setButtonText("Restore").setWarning().onClick(() => void this.restore(v)));
+					row.addButton((b) => b.setButtonText("Restore").setDestructive().onClick(() => void this.restore(v)));
 				}
 			}
 		} catch (err) {

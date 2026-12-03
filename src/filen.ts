@@ -1,5 +1,5 @@
 import FilenSDK, { type FilenSDKConfig, type SocketEvent } from "@filen/sdk";
-import { sha512 } from "@noble/hashes/sha512";
+import { sha512 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
 import { APIClientDefaults } from "@filen/sdk/dist/browser/api/client.js";
 import type { CloudItem, CloudItemTree } from "@filen/sdk/dist/types/cloud";
@@ -149,6 +149,7 @@ export class FilenRemote {
 		const item = this.items.get(path);
 		if (!item || item.type !== "file") throw new Error(`Not a file on Filen: ${path}`);
 		if (item.size === 0) return new Blob([]).stream();
+		// The SDK types this as ReadableStream<Buffer>, and Buffer resolves to any without @types/node.
 		return this.sdk.cloud().downloadFileToReadableStream({
 			uuid: item.uuid,
 			bucket: item.bucket,
@@ -158,7 +159,7 @@ export class FilenRemote {
 			size: item.size,
 			chunks: item.chunks,
 			abortSignal,
-		});
+		}) as ReadableStream<Uint8Array>;
 	}
 
 	async read(path: string): Promise<ArrayBuffer> {

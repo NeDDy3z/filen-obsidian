@@ -47,23 +47,9 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<EOF
-          **Back up your vault before using this.** After installing, log in and press **Check connection** first, which uploads, downloads, compares and deletes a small test file.
+          **Back up your vault before using this.**
 
-          ## Install
-
-          Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat) using \`$REPO\`, or download \`main.js\` and \`manifest.json\` below into \`<your vault>/.obsidian/plugins/filen-sync/\` and restart Obsidian.
-
-          ## Verifying this build
-
-          \`main.js\` was built by GitHub Actions from this repository and signed, so you can check it yourself:
-
-          \`\`\`
-          gh attestation verify main.js -R $REPO
-          \`\`\`
-
-          ## Licensing
-
-          The plugin source is Apache-2.0, but this build bundles \`@filen/sdk\`, which is AGPL-3.0. See the README.
+          Signed build, verify with \`gh attestation verify main.js -R $REPO\`. Source is Apache-2.0, the build bundles \`@filen/sdk\` (AGPL-3.0).
 
           **Commits**: https://github.com/$REPO/commits/$GITHUB_REF_NAME
           EOF

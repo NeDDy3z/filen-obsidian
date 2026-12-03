@@ -265,7 +265,8 @@ export function makeConfigFilter(mode: ConfigSyncMode, configDir: string): (entr
 	const wanted = makeExcluder(CONFIG_PLUGIN_FILES);
 
 	return (entry) => {
-		if (entry.path !== configDir && !entry.path.startsWith(`${configDir}/`)) return true;
+		// Obsidian's index never lists other dotfolders, so a synced one would read as deleted on the next pass.
+		if (entry.path !== configDir && !entry.path.startsWith(`${configDir}/`)) return !entry.path.split("/").some((p) => p.startsWith("."));
 		if (mode === "off" || entry.isDir) return false;
 		const inner = entry.path.slice(configDir.length + 1);
 		if (never(inner)) return false;

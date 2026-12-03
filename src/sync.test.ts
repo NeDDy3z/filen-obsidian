@@ -106,6 +106,9 @@ test("makeConfigFilter modes", () => {
 	assert.ok(!plugins(e(".obsidian/plugins/x/data.json")));
 	assert.ok(all(e(".obsidian/app.json")));
 	assert.ok(!all(e(".obsidian/workspace.json")));
+	assert.ok(!all(e(".xnote-config/settings.json")));
+	assert.ok(!all({ path: ".xnote-config", isDir: true, mtime: 0, size: 0 }));
+	assert.ok(!all(e("notes/.hidden/a.md")));
 });
 
 test("snapshot round trip and root check", () => {

@@ -1,18 +1,18 @@
-<div align="center">
-
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png">
-    <img src="docs/banner-light.png" height="96" alt="Filen">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/NeDDy3z/filen-obsidian/main/docs/banner-dark.png">
+    <img src="https://raw.githubusercontent.com/NeDDy3z/filen-obsidian/main/docs/banner-light.png" height="96" alt="Filen">
   </picture>
 </p>
 
-### **Filen Sync for Obsidian**
+<h3 align="center">Filen Sync for Obsidian</h3>
 
-The original plugin to sync your vault with [Filen](https://filen.io) end-to-end encrypted cloud storage, on desktop and mobile.<br>
-Talks to Filen directly through the **official [Filen SDK](https://github.com/FilenCloudDienste/filen-sdk-ts)**, so there is no server to run.
+<p align="center">
+  The original plugin to sync your vault with <a href="https://filen.io">Filen</a> end-to-end encrypted cloud storage, on desktop and mobile.<br>
+  Talks to Filen directly through the <b>official <a href="https://github.com/FilenCloudDienste/filen-sdk-ts">Filen SDK</a></b>, so there is no server to run.
+</p>
 
-<p>
+<p align="center">
   <a href="https://github.com/NeDDy3z/filen-obsidian/stargazers"><img src="https://img.shields.io/github/stars/NeDDy3z/filen-obsidian?style=flat-square&logo=github" alt="Stars"></a>
   <a href="https://github.com/NeDDy3z/filen-obsidian/releases/latest"><img src="https://img.shields.io/github/v/release/NeDDy3z/filen-obsidian?style=flat-square" alt="Release"></a>
   <a href="https://github.com/NeDDy3z/filen-obsidian/releases"><img src="https://img.shields.io/github/downloads/NeDDy3z/filen-obsidian/total?style=flat-square" alt="Downloads"></a>
@@ -21,19 +21,17 @@ Talks to Filen directly through the **official [Filen SDK](https://github.com/Fi
   <a href="#license"><img src="https://img.shields.io/badge/license-Apache--2.0%20%2F%20AGPL--3.0-blue?style=flat-square" alt="License"></a>
 </p>
 
-<p>
+<p align="center">
   <a href="#install">Install</a> |
   <a href="#setup">Setup</a> |
   <a href="#sync-panel">Sync panel</a> |
   <a href="#how-it-works">How it works</a> |
+  <a href="#privacy-and-permissions">Privacy</a> |
   <a href="#development">Development</a> |
   <a href="https://github.com/NeDDy3z/filen-obsidian/issues">Issues</a>
 </p>
 
-</div>
-
-> [!WARNING]
-> **Back up your vault before using this.** It is early software, and a sync plugin writes and deletes files on both sides by design. Deletions go to a trash and conflicts keep both copies, but that is no substitute for a backup.
+> **Warning: back up your vault before using this.** It is early software, and a sync plugin writes and deletes files on both sides by design. Deletions go to a trash and conflicts keep both copies, but that is no substitute for a backup.
 
 ## Install
 
@@ -49,8 +47,7 @@ Open **Settings -> Community plugins -> Browse**, search for **Filen Sync**, or 
 
 On another device, install, log in and point it at the same Filen folder.
 
-> [!NOTE]
-> Your password is never stored. Only the derived account keys are kept, in the device keychain via Obsidian's secret storage.
+> **Note:** Your password is never stored. Only the derived account keys are kept, in the device keychain via Obsidian's secret storage.
 
 ## Direction
 
@@ -124,6 +121,17 @@ A sync plugin cannot decide what to transfer without seeing what is there, so ea
 | **Everything except window layout** | The whole folder, per-plugin settings included |
 
 Synced settings take effect after restarting Obsidian. `workspace.json` and this plugin's own folder are never synced.
+
+## Privacy and permissions
+
+What the plugin touches, and why:
+
+- **Your Filen account**: Filen has no way to give an app access to only one folder. Logging in gives full access to your drive. The plugin only reads and writes inside **Folder on Filen**, but Filen does not enforce that. If you want real isolation, use a separate Filen account just for your vault.
+- **Network**: all requests go to Filen's own servers through the Filen SDK, for login, listing, transfers and live change events. Nothing else is contacted, and there is no telemetry.
+- **Vault files**: each sync lists every file in the vault, see "Why it lists the whole vault" under [How it works](#how-it-works).
+- **Filesystem (desktop)**: Node's `fs` is used only on files inside the vault, to stream big files to and from disk instead of holding them in memory.
+- **Clipboard**: written only when you press **Copy** on the log in the sync panel. Never read.
+- **base64 (`atob`/`btoa`)**: comes from the bundled Filen SDK, which uses it internally. The plugin's own code does not use it.
 
 ## Caveats
 

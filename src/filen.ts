@@ -178,10 +178,13 @@ export class FilenRemote {
 		// Uploading over a name archives the old file, which Filen announces under its uuid.
 		const previous = this.items.get(path);
 		if (previous) this.ours.add(previous.uuid);
+		// A Blob from another realm is stringified by File instead of copied.
+		if (!(data instanceof Blob)) throw new Error("upload would not match the file, nothing was sent");
 		// uploadWebFile copies File.lastModified into the remote metadata, which is how mtime
 		// survives the round trip.
+		const file = new File([data], name, { lastModified: mtime });
 		const item = await this.sdk.cloud().uploadWebFile({
-			file: new File([data], name, { lastModified: mtime }),
+			file,
 			parent,
 			name,
 			abortSignal,

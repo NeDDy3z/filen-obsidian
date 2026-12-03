@@ -4,7 +4,6 @@ import { bytesToHex } from "@noble/hashes/utils";
 import type { Entry } from "./sync.ts";
 
 interface NodeFs {
-	openAsBlob?: (path: string) => Promise<Blob>;
 	promises: {
 		open(path: string, flags: string): Promise<{ write(data: Uint8Array): Promise<unknown>; close(): Promise<void> }>;
 		rename(from: string, to: string): Promise<void>;
@@ -75,14 +74,8 @@ export class LocalVault {
 		return this.fs.readBinary(path);
 	}
 
-	/** On desktop a Blob backed by the file on disk, so uploads read it a chunk at a time. */
+	/** Not fs.openAsBlob: its Node Blob is foreign to the DOM File constructor, which uploads it as the text "[object Blob]". */
 	async blob(path: string): Promise<Blob> {
-		const openAsBlob = this.fs instanceof FileSystemAdapter ? nodeFs().openAsBlob : undefined;
-		if (openAsBlob && this.fs instanceof FileSystemAdapter) {
-			// The raw path can miss a decomposed (NFD) folder name that the adapter resolves itself.
-			const blob = await openAsBlob(this.fs.getFullPath(path)).catch(() => null);
-			if (blob) return blob;
-		}
 		return new Blob([await this.fs.readBinary(path)]);
 	}
 
@@ -139,6 +132,15 @@ export class LocalVault {
 		const slash = path.lastIndexOf("/");
 		if (slash > 0) await this.mkdir(path.slice(0, slash));
 		await this.fs.writeBinary(path, data, { mtime, ctime: mtime });
+	}
+
+	/** Desktop touches only the mtime. Mobile has no utimes, so it rewrites the file. */
+	async setMtime(path: string, mtime: number): Promise<void> {
+		if (this.fs instanceof FileSystemAdapter) {
+			const ok = await nodeFs().promises.utimes(this.fs.getFullPath(path), mtime / 1000, mtime / 1000).then(() => true, () => false);
+			if (ok) return;
+		}
+		await this.write(path, await this.fs.readBinary(path), mtime);
 	}
 
 	async move(from: string, to: string): Promise<void> {

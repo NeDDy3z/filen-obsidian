@@ -542,8 +542,18 @@ export default class FilenSyncPlugin extends Plugin {
 				case "download": {
 					const e = remoteBy.get(a.path)!;
 					this.writtenByUs.add(a.path);
-					await local.writeStream(a.path, remote.stream(a.path, signal), e.mtime, verify(a.path, e.size));
-					record(a.path, e);
+					try {
+						await local.writeStream(a.path, remote.stream(a.path, signal), e.mtime, verify(a.path, e.size));
+						record(a.path, e);
+					} catch (err) {
+						// Filen's content is broken but its hash names the local file, so the local copy is the good one.
+						const l = localBy.get(a.path);
+						const expected = remote.hash(a.path);
+						if (!l || !expected || (await sha512Hex(await local.blob(a.path))) !== expected) throw err;
+						await remote.write(a.path, await local.blob(a.path), l.mtime, signal);
+						record(a.path, l);
+						this.log("warn", `${a.path}: the copy on Filen was broken, uploaded the local file over it.`);
+					}
 					break;
 				}
 				case "conflict": {
@@ -554,7 +564,7 @@ export default class FilenSyncPlugin extends Plugin {
 					if (remoteHash && (await sha512Hex(await local.blob(a.path))) === remoteHash) {
 						// Same content, only the mtimes differ. One mtime in the snapshot has to fit both sides.
 						this.writtenByUs.add(a.path);
-						await local.writeStream(a.path, (await local.blob(a.path)).stream(), r.mtime);
+						await local.setMtime(a.path, r.mtime);
 						record(a.path, r);
 						break;
 					}

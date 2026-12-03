@@ -238,6 +238,12 @@ export default class FilenSyncPlugin extends Plugin {
 		this.changed();
 	}
 
+	async clearLog(): Promise<void> {
+		this.logLines = [];
+		this.changed();
+		await new LocalVault(this.app, this.app.vault.configDir, this.stateDir).writeText(this.logPath, "");
+	}
+
 	cancel(): void {
 		if (!this.abort || this.abort.signal.aborted) return;
 		this.abort.abort();
@@ -905,6 +911,29 @@ class FilenSyncSettingTab extends PluginSettingTab {
 						name: "Mass delete guard",
 						desc: "Percent of synced files that may be deleted in one sync. More than that, and the sync stops until you confirm it from Preview sync. 0 turns it off.",
 						control: { type: "number", key: "massDeletePercent", min: 0, max: 100, step: 5, defaultValue: 50 },
+					},
+					{
+						name: "Sync log",
+						desc: "Shown in the sync panel. Keeps the last 500 lines.",
+						render: (setting) => {
+							setting
+								.addButton((b) => b.setButtonText("Open").onClick(() => void this.plugin.openPanel()))
+								.addButton((b) =>
+									b.setButtonText("Clear").onClick(async () => {
+										await this.plugin.clearLog();
+										new Notice("Filen sync log cleared.");
+									}),
+								);
+						},
+					},
+					{
+						name: "Conflicts",
+						desc: "Lists conflict copies so you can keep one version or compare them.",
+						render: (setting) => {
+							setting.addButton((b) =>
+								b.setButtonText("Resolve").onClick(() => new ConflictModal(this.app, this.plugin).open()),
+							);
+						},
 					},
 					{
 						name: "Force sync",
